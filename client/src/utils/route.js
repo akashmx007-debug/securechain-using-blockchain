@@ -5,6 +5,29 @@ export function stopsOf(product) {
     .filter(([, party]) => party?.longitude !== undefined).map(([label, { longitude, latitude }]) => ({ label, longitude, latitude }));
 }
 
+// Turns the stops into positions on a drawing. It fits a delivery across town as well as one across an ocean, and
+// a route over the Pacific is drawn over the Pacific, not around the rest of the world.
+export function project(stops, width, height) {
+  const lons = [];
+  stops.forEach(({ longitude }, i) => lons.push(i ? longitude + 360 * Math.round((lons[i - 1] - longitude) / 360) : longitude));
+  const lats = stops.map((s) => s.latitude), middle = (v) => (Math.min(...v) + Math.max(...v)) / 2, spread = (v) => Math.max(...v) - Math.min(...v);
+  const lon0 = middle(lons), lat0 = middle(lats), squash = Math.max(0.05, Math.cos((lat0 * Math.PI) / 180)); // degrees of longitude shrink towards the poles
+  const least = stops.length > 1 ? 0.02 : 3, scale = Math.max(0.1, Math.min((width - 190) / Math.max(spread(lons) * squash, least), (height - 90) / Math.max(spread(lats), least)));
+  const x = (lon) => width / 2 + (lon - lon0) * squash * scale, y = (lat) => height / 2 - (lat - lat0) * scale;
+
+  // Grid lines at round numbers, far enough apart that their labels never touch.
+  const lines = (centre, pixels, size, apart) => {
+    const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 45].find((n) => n * pixels >= apart) || 90, reach = size / 2 / pixels, found = [];
+    for (let n = Math.ceil((centre - reach) / step); n * step <= centre + reach; n++) found.push(Number((n * step).toFixed(2)));
+    return found;
+  };
+  return {
+    points: stops.map((s, i) => [x(lons[i]), y(lats[i]), s.label]),
+    meridians: lines(lon0, squash * scale, width, 66).map((v) => ({ at: x(v), value: Number((((((v + 180) % 360) + 360) % 360) - 180).toFixed(2)) })),
+    parallels: lines(lat0, scale, height, 46).filter((v) => Math.abs(v) <= 90).map((v) => ({ at: y(v), value: v })),
+  };
+}
+
 // Stops can be close together. Every name can go to the right of its stop, to the left, above or below, so
 // try all combinations and keep the one that covers the least. A route has three stops at most.
 const spots = ([x, y, text]) => {

@@ -7,7 +7,7 @@ import { useWidth } from "./useWidth";
 export function ChartBox({ title, note, table, children }) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className="chart">
+    <section>
       <header className="sec"><div><h2>{title}</h2><p>{note}</p></div>{table && <button type="button" className="link" onClick={() => setAsTable(!asTable)}>{asTable ? "Show chart" : "Show as table"}</button>}</header>
       {asTable ? (
         <div className="scroll"><table className="plain"><thead><tr>{table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{table.rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={table.head[i]}>{cell}</td>)}</tr>)}</tbody></table></div>

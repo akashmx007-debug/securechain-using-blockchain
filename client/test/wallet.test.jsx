@@ -75,12 +75,12 @@ describe("a person's own wallet", () => {
 });
 
 describe("confirming a transaction", () => {
-  const ship = async () => (await (await chain.contract.connect(await chain.provider.getSigner(WHO.maker)).shipToThirdParty(uid)).wait()).hash;
+  const ship = async () => (await (await chain.contract.connect(await chain.provider.getSigner(WHO.maker)).shipToThirdParty(uid)).wait());
   const replaced = (cancelled, hash) => ({ hash: `0x${"0".repeat(64)}`, wait: async () => { throw Object.assign(new Error("replaced"), { code: "TRANSACTION_REPLACED", cancelled, replacement: { hash } }); } });
 
-  it("reports the block and the product", async () => { const hash = await ship(); expect(await chain.api.confirm({ hash })).toEqual({ block: await chain.provider.getBlockNumber(), uid }); });
-  it("counts one that the wallet sped up", async () => { const hash = await ship(); expect((await chain.api.confirm(replaced(false, hash))).uid).toBe(uid); });
-  it("does not count one that the wallet cancelled", async () => { await expect(chain.api.confirm(replaced(true, await ship()))).rejects.toMatchObject({ code: "TRANSACTION_REPLACED" }); });
+  it("reports the block and the product", async () => { const { hash, blockNumber } = await ship(); expect(await chain.api.confirm({ hash })).toEqual({ block: blockNumber, uid }); });
+  it("counts one that the wallet sped up", async () => { const { hash } = await ship(); expect((await chain.api.confirm(replaced(false, hash))).uid).toBe(uid); });
+  it("does not count one that the wallet cancelled", async () => { await expect(chain.api.confirm(replaced(true, (await ship()).hash))).rejects.toMatchObject({ code: "TRANSACTION_REPLACED" }); });
 });
 
 it("can tell a quiet block from one that changed something", async () => {

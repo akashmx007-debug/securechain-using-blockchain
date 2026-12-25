@@ -31,7 +31,8 @@ describe("registering a product", () => {
     chain.registered = 2; chain.onConfirm = () => { chain.products = [...chain.products, product(2, 0, { name: "Pump TP-1", age: 0 })]; };
     await fill(PUMP); await user.click(await button("Review and sign"));
     const review = (await heading("Register Pump TP-1")).closest("form");
-    await within(review).findByText("61,889"); await user.click(within(review).getByRole("button", { name: "Sign" }));
+    await within(review).findByText("61,889"); for (const text of ["9001", "4,200", "Industrial", "Chakan, Pune", "18.7606° N, 73.863° E"]) within(review).getByText(text);
+    await user.click(within(review).getByRole("button", { name: "Sign" }));
     await screen.findByText("Pump TP-1 is on the chain"); await screen.findByText("Product ID 2, confirmed in block 41.");
     expect(chain.sent).toEqual([{ from: WHO.maker, method: "manufactureProduct", args: ["Anvaya Components", "Chakan, Pune", 73_863_000n, 18_760_600n, "Pump TP-1", 9001n, 4200n, "Industrial"] }]);
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Register a product" })).toBeNull());

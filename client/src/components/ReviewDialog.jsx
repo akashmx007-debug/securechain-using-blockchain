@@ -9,7 +9,7 @@ import { callFor } from "../context/useSigning";
 import { explain } from "../chain/errors";
 import { ROLES, STEPS } from "../chain/lifecycle";
 import { DEPLOYMENT } from "../config";
-import { num, short, shortHash, uidText } from "../utils/format";
+import { num, place as at, short, shortHash, uidText } from "../utils/format";
 import { placeErrors } from "../utils/validate";
 import { Address } from "./Address";
 
@@ -24,7 +24,10 @@ function describe(request, method) {
     const { product } = request, { verb, place } = product.stage.next;
     return [`${verb} ${product.name}`, [["This will record", STEPS[product.state + 1].done], ["Product ID", uidText(product.uid)], ["Contract call", <code key="c">{method}({product.uid}{place ? ", …" : ""})</code>]]];
   }
-  if (request.kind === "register") return [`Register ${request.form.name}`, [["This will record", "A new product, owned by you"], ["Product code", request.form.code], ["Price", num(BigInt(request.form.price.trim()))], ["Contract call", <code key="c">{method}(…)</code>]]];
+  if (request.kind === "register") {
+    const f = request.form;
+    return [`Register ${f.name}`, [["This will record", "A new product, owned by you"], ["Product code", f.code], ["Price", num(BigInt(f.price.trim()))], ["Category", f.category], ["Made by", <>{f.makerName}<small>{f.makerDetails}</small></>], ["Made at", at({ longitude: Number(f.longitude), latitude: Number(f.latitude) })], ["Contract call", <code key="c">{method}(…)</code>]]];
+  }
   const role = ROLES[request.role].toLowerCase();
   return [request.kind === "grant" ? `Give the ${role} role` : `Remove the ${role} role`, [["Account", <code key="a" title={request.address}>{shortHash(request.address)}</code>], ["Contract call", <code key="c">{method}(…)</code>]]];
 }

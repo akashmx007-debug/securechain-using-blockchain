@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { search } from "../src/components/search";
 import { ago, km, num, place, plural, short, span, uidText } from "../src/utils/format";
-import { placeLabels, stopsOf } from "../src/utils/route";
+import { placeLabels, project, stopsOf } from "../src/utils/route";
 import { addressError, placeErrors, productErrors } from "../src/utils/validate";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -41,6 +41,26 @@ describe("the route", () => {
     expect(stopsOf({ manufacturer: place, thirdParty: { address: "0x1" }, deliveryHub: null }).map((s) => s.label)).toEqual(["Manufacturer"]);
     expect(stopsOf({ manufacturer: place, thirdParty: place, deliveryHub: place })).toHaveLength(3);
   });
+  const at = (longitude, latitude) => ({ longitude, latitude, label: "x" });
+  const inView = ({ points }) => points.every(([x, y]) => x >= 90 && x <= 470 && y >= 40 && y <= 280);
+
+  it("draws a route over the Pacific the short way", () => {
+    const drawing = project([at(121.47, 31.23), at(-118.24, 34.05), at(-87.63, 41.88)], 560, 320), [shanghai, losAngeles, chicago] = drawing.points.map(([x]) => x);
+    expect(shanghai).toBeLessThan(losAngeles); expect(losAngeles).toBeLessThan(chicago); expect(inView(drawing)).toBe(true);
+    drawing.meridians.forEach(({ value }) => { expect(value).toBeGreaterThanOrEqual(-180); expect(value).toBeLessThan(180); });
+  });
+  it("still tells stops apart within one city", () => {
+    const drawing = project([at(73.8567, 18.5204), at(73.8, 18.59), at(73.91, 18.48)], 560, 320), [[ax, ay], [bx, by], [cx, cy]] = drawing.points;
+    expect(Math.hypot(ax - bx, ay - by)).toBeGreaterThan(60); expect(Math.hypot(ax - cx, ay - cy)).toBeGreaterThan(60); expect(inView(drawing)).toBe(true);
+  });
+  it("keeps the degree labels apart at every scale", () => {
+    for (const spread of [0, 0.001, 0.05, 0.4, 3, 25, 80, 179]) {
+      const { meridians, parallels, points } = project([at(10, 5), at(10 + spread, 5 + spread / 3)], 560, 320), gaps = (lines) => lines.slice(1).map((l, i) => Math.abs(l.at - lines[i].at));
+      expect(points.flat().filter((v) => typeof v === "number").every(Number.isFinite)).toBe(true);
+      expect(Math.min(...gaps(meridians), 999), `${spread} degrees apart`).toBeGreaterThanOrEqual(65.9); expect(Math.min(...gaps(parallels), 999)).toBeGreaterThanOrEqual(45.9); expect(meridians.length).toBeGreaterThan(0);
+    }
+  });
+  it("puts a product that has not moved in the middle", () => expect(project([at(76.8, 11.35)], 560, 320).points[0].slice(0, 2)).toEqual([280, 160]));
   it("never lets two names cover each other, even when the stops are close", () => {
     for (let i = 0; i < 400; i++) {
       const near = (n, by) => n + ((i * 37) % by) - by / 2, points = [[200, 110, "Manufacturer"], [near(200, 60), near(110, 40), "Third party"], [near(240, 90), near(90, 50), "Delivery hub"]];

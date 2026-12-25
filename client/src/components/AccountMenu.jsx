@@ -11,8 +11,8 @@ import { Identicon } from "./Address";
 
 export function AccountMenu() {
   const { account, address, role, roles, setRole, wallets, demoAccounts, members, products, connect, openDemo, disconnect } = useChain();
-  const [anchor, setAnchor] = useState(null), [problem, setProblem] = useState("");
-  const close = () => { setAnchor(null); setProblem(""); };
+  const [anchor, setAnchor] = useState(null), [problem, setProblem] = useState(""), [copied, setCopied] = useState(false);
+  const close = () => { setAnchor(null); setProblem(""); setCopied(false); };
   const demos = Object.keys(ROLES).flatMap((r) => members[r].filter((a) => demoAccounts.includes(a)).map((a) => [r, a]));
   const company = (a) => products.findLast((p) => p.manufacturer.address === a)?.manufacturer.name;
   const pick = async (wallet) => {
@@ -35,6 +35,7 @@ export function AccountMenu() {
         {!wallets.length && <MenuItem component="a" href="https://metamask.io/download" target="_blank" rel="noreferrer">No wallet found. Get MetaMask</MenuItem>}
         {problem && <li className="menuproblem" role="alert">{problem}</li>}
         {account && <Divider />}
+        {account && <MenuItem onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true), () => {})}>{copied ? "Address copied" : "Copy my address"}</MenuItem>}
         {account && <MenuItem onClick={() => { disconnect(); close(); }}>Browse without an account</MenuItem>}
       </Menu>
     </>

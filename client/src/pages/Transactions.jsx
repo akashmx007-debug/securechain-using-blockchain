@@ -31,7 +31,7 @@ export default function Transactions() {
       <title>Transactions · Securechain</title><h1>Transactions</h1>
       <p className="lead">{num(steps.length)} custody steps on the contract at <code>{short(DEPLOYMENT?.address)}</code>.{transactionsFailed && " This node does not share older transactions, so some hashes are missing."}</p>
       {steps.length > 0 && <>
-        <table className="work list tx">
+        <table className="work list">
           <thead><tr><th>Step</th><th>Product</th><th>Signed by</th><th>Time</th><th className="r">Block</th><th>Transaction</th></tr></thead>
           <tbody>{steps.slice(page * size, page * size + size).map((s) => (
             <tr key={`${s.product.uid}-${s.step}`}><td data-l="Step"><span className="confirmed">{STEPS[s.step].done}</span></td><td data-l="Product"><ProductName product={s.product} /></td><td data-l="Signed by"><Address value={s.from} /></td><td data-l="Time">{dateTime(s.ts)}</td><td data-l="Block" className="r">{s.block ? num(s.block) : "–"}</td><td data-l="Transaction">{s.hash || !transactionsFailed ? <Hash value={s.hash} /> : "–"}</td></tr>
