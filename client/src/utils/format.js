@@ -24,6 +24,8 @@ export function span(ms) {
 }
 export const ago = (ms) => (ms < 60_000 ? "just now" : `${span(ms)} ago`);
 
+export const place = ({ longitude, latitude }) => `${Math.abs(latitude)}° ${latitude < 0 ? "S" : "N"}, ${Math.abs(longitude)}° ${longitude < 0 ? "W" : "E"}`;
+
 // Distance over the ground between two places, in kilometres.
 export function km(a, b) {
   const r = (x) => (x * Math.PI) / 180, dLat = r(b.latitude - a.latitude), dLon = r(b.longitude - a.longitude);

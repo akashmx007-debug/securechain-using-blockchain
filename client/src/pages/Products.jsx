@@ -23,7 +23,7 @@ export default function Products() {
   const [text, setText] = useState(""), [stage, setStage] = useState("all"), [category, setCategory] = useState("all"), [mine, setMine] = useState(params.has("mine"));
   const [sort, setSort] = useState({ by: "last", up: false }), [page, setPage] = useState(0), [size, setSize] = useState(10);
   const categories = [...new Set(products.map((p) => p.category))].sort(), q = text.trim().toLowerCase();
-  const list = products.filter((p) => (!q || `${p.name} ${p.manufacturer.name} ${p.uid}`.toLowerCase().includes(q)) && (stage === "all" || p.state === Number(stage)) && (category === "all" || p.category === category) && (!mine || p.mine))
+  const list = products.filter((p) => (!q || `${p.name} ${p.manufacturer.name} ${p.uid} ${p.code}`.toLowerCase().includes(q)) && (stage === "all" || p.state === Number(stage)) && (category === "all" || p.category === category) && (!mine || p.mine))
     .sort((a, b) => { const x = SORT[sort.by](a), y = SORT[sort.by](b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.up ? 1 : -1); });
   const at = Math.min(page, Math.max(0, Math.ceil(list.length / size) - 1));
   const filter = (set) => (value) => { set(value); setPage(0); };

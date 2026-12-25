@@ -26,6 +26,19 @@ describe("roles", () => {
     expect(chain.sent.map((s) => [s.method, s.args[1]])).toEqual([["grantRole", WHO.stranger], ["revokeRole", WHO.buyer]]);
   });
 
+  it("suggests the demo accounts that have no role yet", async () => {
+    open(fakeChain(), { as: WHO.admin, path: "/roles" }); await screen.findByText(/This local chain has 1 unused demo account\./);
+    expect([...document.querySelectorAll("#unused-accounts option")].map((o) => o.value)).toEqual([WHO.stranger]);
+  });
+
+  it("offers every demo account that has a role, not only the first of each", async () => {
+    const chain = fakeChain([product(1, 0)]); chain.members.manufacturer = [WHO.maker, WHO.stranger];
+    const user = open(chain, { as: WHO.maker }); await user.click(await button("Viewing as Manufacturer"));
+    const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(items).toEqual(expect.arrayContaining(["Manufacturer 0x7099…79C8, Anvaya Components", "Manufacturer 0x8626…1199", "Administrator 0xf39F…2266"]));
+    await user.click(screen.getByRole("menuitem", { name: "Manufacturer 0x8626…1199" })); await heading("Nothing is waiting for you");
+  });
+
   it("tells an account without a role who can give it one", async () => {
     open(fakeChain([product(1, 1)]), { as: WHO.stranger });
     const note = await screen.findByText(/This account has no role yet/); expect(note.textContent).toContain("0xf39F…2266"); expect(screen.queryByRole("button", { name: /^(Ship|Buy|Receive)/ })).toBeNull();
@@ -38,6 +51,7 @@ describe("tracing a product", () => {
     await heading("Orthodox tea"); expect(document.title).toBe("Orthodox tea · Securechain");
     const steps = document.querySelectorAll(".steps li"); expect(steps).toHaveLength(9); expect(document.querySelectorAll(".steps li.done")).toHaveLength(7);
     await user.click(within(steps[0]).getByText("Receipt")); await within(steps[0]).findByText("260,799"); await within(steps[0]).findByText("Confirmed");
+    expect([...steps].map((s) => s.textContent.includes("at 18.7606° N, 73.863° E"))).toEqual([true, false, false, true, false, false, true, false, false]);
     expect(screen.queryByRole("button", { name: /^(Ship|Buy|Receive)/ })).toBeNull();
   });
 

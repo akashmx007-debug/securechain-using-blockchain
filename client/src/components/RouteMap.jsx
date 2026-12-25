@@ -74,7 +74,7 @@ export function RouteMap({ product, height = 230 }) {
   return (
     <figure className="route">
       {MAPS_KEY && !failed ? <GoogleRoute stops={stops} height={height} onFail={fail} /> : <DrawnRoute stops={stops} height={height} />}
-      <figcaption>{legs.length ? `${num(total)} km so far: ${legs.map((l) => `${num(l.distance)} km to the ${l.to}`).join(", ")}.` : "Still with the manufacturer. The route starts at the first delivery."}</figcaption>
+      <figcaption>{legs.length ? `${num(total)} km so far: ${legs.map((l) => `${num(l.distance)} km to the ${l.to}`).join(", ")}.` : product.stage.moving ? "On its first trip. The route appears once it arrives." : "Still with the manufacturer. The route starts at the first delivery."}</figcaption>
     </figure>
   );
 }

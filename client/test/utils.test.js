@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { search } from "../src/components/search";
-import { ago, km, num, plural, short, span, uidText } from "../src/utils/format";
+import { ago, km, num, place, plural, short, span, uidText } from "../src/utils/format";
 import { placeLabels, stopsOf } from "../src/utils/route";
 import { addressError, placeErrors, productErrors } from "../src/utils/validate";
 
@@ -13,6 +13,7 @@ describe("writing values", () => {
     expect(short("0x5FbDB2315678afecb367f032d93F642f64180aa3")).toBe("0x5FbD…0aa3"); expect(short(undefined)).toBe("");
     expect(uidText(7)).toBe("0007"); expect(num(34500n)).toBe("34,500"); expect(plural(1, "product")).toBe("1 product"); expect(plural(0, "product")).toBe("0 products");
   });
+  it("writes a place the way maps do", () => { expect(place({ longitude: 73.863, latitude: 18.7606 })).toBe("18.7606° N, 73.863° E"); expect(place({ longitude: -0.1276, latitude: -33.8688 })).toBe("33.8688° S, 0.1276° W"); });
   it("measures distance over the ground", () => { expect(km({ longitude: 77.5946, latitude: 12.9716 }, { longitude: 72.8777, latitude: 19.076 })).toBe(845); });
 });
 

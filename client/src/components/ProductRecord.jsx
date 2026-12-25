@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useChain } from "../context/useChain";
 import { ROLES, STEPS } from "../chain/lifecycle";
 import { NETWORK } from "../config";
-import { ago, dateTime, num, short, shortHash, span, uidText } from "../utils/format";
+import { ago, dateTime, num, place, short, shortHash, span, uidText } from "../utils/format";
 import { Address, Hash } from "./Address";
 import { Act, MiniRail, Waited } from "./work";
 
@@ -45,10 +45,11 @@ function Receipt({ uid, step }) {
 
 export function Timeline({ product }) {
   const { pending } = useChain();
+  const places = { 0: product.manufacturer, 3: product.thirdParty, 6: product.deliveryHub }; // the steps that record where they happened
   return (
     <ol className="steps">{STEPS.map((step, i) => {
       const signed = product.history[i], next = i === product.state + 1;
-      if (signed) return <li key={step.done} className={i === product.state ? "done last" : "done"}><div className="top"><strong>{step.done}</strong><time dateTime={new Date(signed.ts).toISOString()}>{dateTime(signed.ts)}</time></div><Address value={signed.from} /><Receipt uid={product.uid} step={i} /></li>;
+      if (signed) return <li key={step.done} className={i === product.state ? "done last" : "done"}><div className="top"><strong>{step.done}</strong><time dateTime={new Date(signed.ts).toISOString()}>{dateTime(signed.ts)}</time></div><div className="who"><Address value={signed.from} />{places[i] && <span className="muted">at {place(places[i])}</span>}</div><Receipt uid={product.uid} step={i} /></li>;
       return <li key={step.done} className={next ? "next" : "todo"}><div className="top"><strong>{step.done}</strong>{next && <span className="when">{pending[`product-${product.uid}`] ? "Confirming now" : `Waiting ${span(product.waited)}`}</span>}</div>{next && <span className="muted">Next, by the {ROLES[step.by].toLowerCase()}</span>}</li>;
     })}</ol>
   );

@@ -134,7 +134,7 @@ td.r,.bars b{font-variant-numeric:tabular-nums}
 .steps li:last-child::after{display:none}.steps .last::after,.steps .next::after,.steps .todo::after{background:var(--idle)}
 .steps .next::before,.steps .todo::before{background:#fff;border:2.5px solid var(--action)}.steps .todo::before{border-color:#b8ccd6}.steps .todo{color:var(--ink-2)}
 .steps .top{display:flex;justify-content:space-between;gap:12px}.steps strong{font-weight:600}.steps .todo strong{font-weight:400}.steps time,.steps .when{color:var(--ink-2);font-size:14px;white-space:nowrap}
-.steps details{margin-top:6px}.steps summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--action);width:max-content}
+.steps .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;font-size:14px}.steps details{margin-top:6px}.steps summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--action);width:max-content}
 .receipt{margin-top:8px;padding:10px 14px;border-radius:8px;background:var(--tint);display:grid;gap:5px;font-size:14px}.receipt div{display:grid;grid-template-columns:7em minmax(0,1fr)}.receipt dt{color:var(--ink-2)}.ok{color:var(--good);font-weight:600}.receipt .bad{color:var(--bad);font-weight:600}p.receipt{color:var(--ink-2)}.receipt a,.share .link{color:var(--action);font-weight:600}.share{margin-top:12px}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.facts div{padding:10px 0;border-top:1px solid var(--rule)}.facts dt{font-size:13px;color:var(--ink-2)}.facts dd{font-weight:500}.facts small{display:block;font-weight:400}
 .route{border-radius:8px;overflow:hidden;background:var(--tint)}.route svg{display:block}.route .grid line{stroke:#d8e7ee}.route .ticks text{font-size:13px;fill:#547080}.route .leg{stroke:var(--action);stroke-width:2.5}
@@ -174,7 +174,7 @@ fieldset{margin-top:20px}legend{padding:0;font-weight:650;margin-bottom:12px}.pa
 @media(max-width:1020px){.fieldhead{flex-direction:column}.key{display:flex;flex-wrap:wrap;gap:8px 20px}}
 @media(max-width:860px){
   :root{--gut:18px}
-  .app{display:block;padding-bottom:76px}
+  .app{display:block;padding-bottom:76px}.app:has(.fab){padding-bottom:138px}
   .side{position:fixed;z-index:30;inset:auto 0 0 0;height:auto;padding:4px 4px max(4px,env(safe-area-inset-bottom));border:0}
   .side>.home,.side footer,.newbtn{display:none}
   .side nav{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0}
