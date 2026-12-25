@@ -1,5 +1,5 @@
 # Runs every check on each push and pull request. A push to main also publishes the site, but only when all checks
-# pass and the repository variable VITE_CHAIN_ID is set (Settings > Secrets and variables > Actions > Variables).
+# pass and client/src/chain/deployments.json says that the contract is on a public network.
 name: Checks
 
 on:
@@ -18,6 +18,8 @@ jobs:
     strategy:
       matrix:
         node: [20, 24]
+    outputs:
+      chain: ${{ steps.public.outputs.chain }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,10 +31,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - id: public
+        run: node -p '"chain=" + (Object.keys(require("./client/src/chain/deployments.json")).find((id) => id !== "31337") || "")' >> "$GITHUB_OUTPUT"
 
   publish:
     needs: checks
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_CHAIN_ID != ''
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.checks.outputs.chain != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -55,7 +59,7 @@ jobs:
       - run: npm ci --prefix client && npm run build
         env:
           BASE_PATH: ${{ steps.site.outputs.base_path }}/
-          VITE_CHAIN_ID: ${{ vars.VITE_CHAIN_ID }}
+          VITE_CHAIN_ID: ${{ needs.checks.outputs.chain }}
           VITE_RPC_URL: ${{ vars.VITE_RPC_URL }}
           VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY }}
       - uses: actions/upload-pages-artifact@v5

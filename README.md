@@ -71,6 +71,7 @@ A new step in the journey needs three changes: the function in `SupplyChain.sol`
 | `npm run lint` | Checks the app's code for mistakes |
 | `npm run build` | Makes the files to publish, in `client/dist` |
 | `npm run deploy:sepolia` | Puts the contract on the Sepolia test network |
+| `npm run sample:sepolia` | Adds nine sample products there |
 
 GitHub runs the lint check, the tests and the build on every push.
 
@@ -88,16 +89,15 @@ These values end up in the published website, where anyone can read them. Never 
 
 ## Put it online
 
-1. Make a new wallet for deploying, with test ETH only. Store its key outside this folder:
+1. Make a new wallet, only for this, and get free test ETH for it from a Sepolia faucet. Never use a wallet that holds real money.
+2. Store its key outside this folder. You are asked to paste it, and it is not shown:
    ```
-   npx hardhat vars set SEPOLIA_RPC_URL
    npx hardhat vars set DEPLOYER_PRIVATE_KEY
    ```
-2. Run `npm run deploy:sepolia`, then commit the change it makes to `client/src/chain/deployments.json`.
-3. On GitHub, open **Settings > Pages** and choose **GitHub Actions** as the source.
-4. Open **Settings > Secrets and variables > Actions > Variables** and add `VITE_CHAIN_ID` with the value `11155111`.
-5. Push to `main`. When every check passes, GitHub publishes the site. Without step 4 nothing is published.
-6. Connect the deploying wallet to the site and grant the first roles.
+3. Run `npm run deploy:sepolia`, then commit the change it makes to `client/src/chain/deployments.json`. The website finds the contract through that file.
+4. On GitHub, open **Settings > Pages** and choose **GitHub Actions** as the source.
+5. Push to `main`. When every check passes, GitHub publishes the site.
+6. Connect the deploying wallet to the site and grant the first roles. To fill the site with nine sample products instead, run `npm run sample:sepolia`.
 
 ## Good to know
 
