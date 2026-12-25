@@ -2,6 +2,8 @@
 
 Follow a product from its maker to its customer. Every hand-over is signed by the account that made it and recorded on an Ethereum blockchain, so the history cannot be edited afterwards, and anyone can read it without a wallet.
 
+**[Open the live site](https://akashmx007-debug.github.io/securechain-using-blockchain/)**. It reads [this contract](https://sepolia.etherscan.io/address/0x05A1fe245c2276AEc928164244e9d22baa5a57b9) on the Sepolia test network, where nothing costs real money.
+
 ![The overview: every product stands at the step it has reached](images/screens/overview.png)
 
 | Trace page, open to anyone | On a phone |

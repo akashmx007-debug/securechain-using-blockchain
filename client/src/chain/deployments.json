@@ -2,5 +2,9 @@
   "31337": {
     "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
     "block": 1
+  },
+  "11155111": {
+    "address": "0x05A1fe245c2276AEc928164244e9d22baa5a57b9",
+    "block": 12411109
   }
 }
