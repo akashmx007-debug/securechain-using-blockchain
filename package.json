@@ -2,8 +2,16 @@
   "name": "eth-supplychain-dapp",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
+    "setup": "npm install && npm install --prefix client",
+    "dev": "node scripts/dev.js",
+    "chain": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "demo": "hardhat run scripts/demo.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "compile": "hardhat compile",
     "test": "hardhat test"
   },
