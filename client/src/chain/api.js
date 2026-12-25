@@ -1,15 +1,20 @@
 // The only file that talks to the blockchain. Reads go through a public connection, so they work
 // without a wallet. Signatures go through the person's own wallet, or a demo account on a local chain.
-import { BrowserProvider, Contract, JsonRpcProvider, getAddress } from "ethers";
+import { BrowserProvider, Contract, FetchRequest, JsonRpcProvider, getAddress } from "ethers";
 import abi from "./abi.json";
 import { CHAIN_ID, DEPLOYMENT, IS_LOCAL, RPC_URL } from "../config";
 import { readMembers, readProducts, readTransactions } from "./products";
 
 const EVERY = IS_LOCAL ? 500 : 4000; // how often to look for a confirmation
 const PATIENCE = 180_000; // how long to wait for a confirmation
-const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, pollingInterval: EVERY });
-const contract = DEPLOYMENT && new Contract(DEPLOYMENT.address, abi, provider);
 const failure = (code) => Object.assign(new Error(code), { code });
+
+// Every browser words a lost connection differently and gives it no code, so it gets one here.
+const request = new FetchRequest(RPC_URL), fetchUrl = FetchRequest.createGetUrlFunc();
+request.getUrlFunc = async (...args) => { try { return await fetchUrl(...args); } catch (error) { throw error.code ? error : failure("NETWORK_ERROR"); } };
+
+const provider = new JsonRpcProvider(request, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, pollingInterval: EVERY });
+const contract = DEPLOYMENT && new Contract(DEPLOYMENT.address, abi, provider);
 let found = false;
 
 async function requireContract() {

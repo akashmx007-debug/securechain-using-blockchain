@@ -1,4 +1,4 @@
-import { Interface, ZeroAddress, getAddress } from "ethers";
+import { FetchRequest, Interface, ZeroAddress, getAddress } from "ethers";
 import { describe, expect, it, vi } from "vitest";
 import abi from "../src/chain/abi.json";
 import { explain } from "../src/chain/errors";
@@ -97,4 +97,11 @@ describe("explaining a failure", () => {
     const { data } = refused("WrongStep", [7, 8, 7]);
     expect(explain({ code: "UNKNOWN_ERROR", info: { error: { code: -32603, data: { data } } } }).title).toBe("This product has already moved on");
   });
+});
+
+it("recognises a lost connection in any browser", async () => {
+  // Chrome says "Failed to fetch", Firefox "NetworkError when attempting to fetch resource", Safari "Load failed".
+  vi.spyOn(FetchRequest, "createGetUrlFunc").mockReturnValue(async () => { throw new TypeError("Load failed"); });
+  const { api } = await import("../src/chain/api"), error = await api.load().catch((e) => e);
+  expect(explain(error).title).toBe("Cannot reach the blockchain");
 });

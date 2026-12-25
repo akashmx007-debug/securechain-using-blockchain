@@ -24,7 +24,8 @@ export function Copy({ value, label, children, className = "copy" }) {
     try { await navigator.clipboard.writeText(value); } catch { return; }
     setCopied(true); timer.current = window.setTimeout(() => setCopied(false), 1400);
   };
-  return <button type="button" className={className} title={value} aria-label={copied ? `Copied ${label}` : `Copy ${label} ${value}`} onClick={copy}>{copied ? <span className="copied">Copied</span> : children}</button>;
+  // The spoken name starts with what is on screen, so "click 0x5FbD…" works for people who use their voice.
+  return <button type="button" className={className} title={value} onClick={copy}>{copied ? <span className="copied">Copied</span> : children}{label && <span className="sr">{copied ? ` ${label}` : `, copy ${label}`}</span>}</button>;
 }
 
 export function Address({ value }) {
