@@ -31,6 +31,11 @@ describe("reading a product", () => {
     expect(p.history).toHaveLength(7);
   });
 
+  it("handles a product that is bought but has not arrived, so its buyer has no place yet", () => {
+    const p = fromChain(2, [maker, third, maker].map((who, i) => [who, 1_766_000_000 + i, 5_000_000, 6_000_000]));
+    expect(p.thirdParty).toEqual({ address: third }); expect(p.history.map((h) => h.from)).toEqual([maker, third, maker]);
+  });
+
   it("keeps large prices exact", () => { expect(fromChain(0, [[maker, 1, 0, 0]]).price).toBe(9007199254740993n); });
 
   it("writes places as whole millionths of a degree", () => {
