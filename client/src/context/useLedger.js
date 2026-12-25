@@ -1,4 +1,5 @@
-// Keeps products and roles in step with the chain. It checks for a new block every few seconds while the page is visible.
+// Keeps products and roles in step with the chain. While the page is visible it looks for new blocks every few
+// seconds, and reads everything again only when one of them holds something from the contract.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEPLOYMENT } from "../config";
 import { UNREACHABLE } from "../chain/products";
@@ -45,8 +46,12 @@ export function useLedger(api) {
     refresh();
     const timer = window.setInterval(async () => {
       if (document.hidden) return;
+      const { status, block: known } = latest.current;
       try {
-        if (latest.current.status !== "ready" || (await api.blockNumber()) !== latest.current.block) refresh();
+        if (status !== "ready") { refresh(); return; }
+        const block = await api.blockNumber();
+        if (block < known || (block > known && (await api.changed(known + 1, block)))) refresh();
+        else if (block > latest.current.block) { latest.current = { ...latest.current, block }; setLedger(latest.current); }
       } catch { refresh(); }
     }, EVERY);
     return () => window.clearInterval(timer);

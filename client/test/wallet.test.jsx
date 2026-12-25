@@ -83,6 +83,13 @@ describe("confirming a transaction", () => {
   it("does not count one that the wallet cancelled", async () => { await expect(chain.api.confirm(replaced(true, await ship()))).rejects.toMatchObject({ code: "TRANSACTION_REPLACED" }); });
 });
 
+it("can tell a quiet block from one that changed something", async () => {
+  const [admin, maker] = await Promise.all([chain.provider.getSigner(WHO.admin), chain.provider.getSigner(WHO.maker)]);
+  const quiet = await (await admin.sendTransaction({ to: WHO.stranger, value: 1n })).wait(), step = await (await chain.contract.connect(maker).shipToThirdParty(uid)).wait();
+  expect(await chain.api.changed(quiet.blockNumber, quiet.blockNumber)).toBe(false);
+  expect(await chain.api.changed(step.blockNumber, step.blockNumber)).toBe(true);
+});
+
 it("finds every transaction and its receipt", async () => {
   const found = await chain.api.transactions(0, await chain.provider.getBlockNumber()); await waitFor(() => expect(Object.keys(found).length).toBeGreaterThan(20));
   const receipt = await chain.api.receipt(found["1:0"].hash);

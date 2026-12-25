@@ -27,5 +27,11 @@
     "chai": "4.5.0",
     "ethers": "6.18.0",
     "hardhat": "2.29.2"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "minimatch": "11.0.23",
+    "serialize-javascript": "7.1.6",
+    "tmp": "0.2.7"
   }
 }

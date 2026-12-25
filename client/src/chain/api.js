@@ -28,6 +28,9 @@ const signerFor = ({ kind, address, wallet }) => (kind === "demo" ? provider.get
 export const api = {
   blockNumber: () => provider.getBlockNumber(),
 
+  // Whether these blocks hold anything from the contract: a signed step, or a change of roles.
+  changed: async (from, to) => (await contract.queryFilter("*", from, to)).length > 0,
+
   async load() {
     await requireContract();
     try {

@@ -1,5 +1,5 @@
 // Where a product has been. With a Google Maps key it shows your Google map, fitted to the route.
-// Without one it draws the same stops at their true positions on a latitude and longitude grid.
+// Without one, or if Google refuses the key, it draws the same stops at their true positions on a grid.
 import { useEffect, useRef, useState } from "react";
 import { MAPS_KEY } from "../config";
 import { km, num } from "../utils/format";
@@ -53,6 +53,7 @@ function GoogleRoute({ stops, height, onFail }) {
   const box = useRef(null), key = JSON.stringify(stops);
   useEffect(() => {
     let live = true;
+    window.gm_authFailure = () => live && onFail(); // Google calls this by name when it refuses a key
     loadGoogle().then((maps) => {
       if (!live) return;
       const path = JSON.parse(key).map((s) => ({ lat: s.latitude, lng: s.longitude, label: s.label })), bounds = new maps.LatLngBounds();

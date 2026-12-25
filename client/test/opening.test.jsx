@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { WHO, fakeChain, product } from "./fake-chain";
 import { button, heading, open } from "./open";
@@ -29,6 +29,21 @@ describe("opening the app", () => {
     ["/ThirdParty/allProducts", "Tasks"], ["/ThirdParty/receive", "Tasks"], ["/ThirdParty/ship", "Tasks"], ["/DeliveryHub/receive", "Tasks"], ["/DeliveryHub/ship", "Tasks"],
     ["/Customer/buy", "Tasks"], ["/Customer/receive", "Tasks"], ["/Customer/allReceived", "Products"], ["/no/such/page", "This page does not exist"],
   ])("still answers the old address %s", async (path, title) => { open(fakeChain([product(1, 1)]), { path, as: WHO.maker }); await heading(title); });
+});
+
+describe("while the app is open", () => {
+  const later = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("reads everything again only when something in the contract changed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const chain = fakeChain([product(1, 1)]); open(chain, { as: WHO.maker }); await screen.findByText("Local chain, block 40");
+      chain.quiet = true; const loads = chain.loads;
+      chain.block = 43; await later(4500); await screen.findByText("Local chain, block 43"); expect(chain.loads).toBe(loads);
+      chain.quiet = false; chain.products = [product(1, 2)]; chain.block = 44; await later(4500);
+      await screen.findByText("Local chain, block 44"); await heading("Nothing is waiting for you"); expect(chain.loads).toBe(loads + 1);
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe("when the blockchain is not available", () => {
