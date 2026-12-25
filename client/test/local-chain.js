@@ -20,7 +20,7 @@ export async function startChain(port) {
   for (let tries = 0; ; tries++) {
     try { await rpc(url, "eth_chainId"); break; } catch (error) { if (tries > 300 || node.exitCode !== null) throw error; await new Promise((r) => setTimeout(r, 100)); }
   }
-  const provider = new JsonRpcProvider(url, 31337, { staticNetwork: true, pollingInterval: 50 }), admin = await provider.getSigner(WHO.admin);
+  const provider = new JsonRpcProvider(url, 31337, { staticNetwork: true, pollingInterval: 50, cacheTimeout: -1 }), admin = await provider.getSigner(WHO.admin);
   const { abi, bytecode } = JSON.parse(readFileSync(path.join(ROOT, "artifacts/contracts/SupplyChain.sol/SupplyChain.json"), "utf8"));
   const contract = await new ContractFactory(abi, bytecode, admin).deploy(); await contract.waitForDeployment();
   for (const [role, who] of [["manufacturer", WHO.maker], ["thirdParty", WHO.third], ["deliveryHub", WHO.hub], ["customer", WHO.buyer]]) await (await contract.grantRole(ROLE_IDS[role], who)).wait();

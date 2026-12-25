@@ -5,7 +5,9 @@ import abi from "./abi.json";
 import { CHAIN_ID, DEPLOYMENT, IS_LOCAL, RPC_URL } from "../config";
 import { readMembers, readProducts, readTransactions } from "./products";
 
-const EVERY = IS_LOCAL ? 500 : 4000; // how often to look for a confirmation
+// How often to look for a confirmation. ethers would also reuse the last block number for a moment, and a confirmation
+// judged by an old number waits for the next block, which may never come on a quiet local chain. So that is off.
+const TIMING = { pollingInterval: IS_LOCAL ? 500 : 4000, cacheTimeout: -1 };
 const PATIENCE = 180_000; // how long to wait for a confirmation
 const failure = (code) => Object.assign(new Error(code), { code });
 
@@ -13,7 +15,7 @@ const failure = (code) => Object.assign(new Error(code), { code });
 const request = new FetchRequest(RPC_URL), fetchUrl = FetchRequest.createGetUrlFunc();
 request.getUrlFunc = async (...args) => { try { return await fetchUrl(...args); } catch (error) { throw error.code ? error : failure("NETWORK_ERROR"); } };
 
-const provider = new JsonRpcProvider(request, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, pollingInterval: EVERY });
+const provider = new JsonRpcProvider(request, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, ...TIMING });
 const contract = DEPLOYMENT && new Contract(DEPLOYMENT.address, abi, provider);
 let found = false;
 
@@ -23,7 +25,7 @@ async function requireContract() {
   found = true;
 }
 
-const signerFor = ({ kind, address, wallet }) => (kind === "demo" ? provider.getSigner(address) : new BrowserProvider(wallet.provider, "any", { pollingInterval: EVERY }).getSigner(address));
+const signerFor = ({ kind, address, wallet }) => (kind === "demo" ? provider.getSigner(address) : new BrowserProvider(wallet.provider, "any", TIMING).getSigner(address));
 
 export const api = {
   blockNumber: () => provider.getBlockNumber(),

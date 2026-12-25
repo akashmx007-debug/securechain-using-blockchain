@@ -2,7 +2,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { WHO } from "./fake-chain";
-import { simulatedWallet, startChain } from "./local-chain";
+import { rpc, simulatedWallet, startChain } from "./local-chain";
 
 const LOCAL = "0x7a69";
 let chain, wallet, uid = 0;
@@ -79,6 +79,10 @@ describe("confirming a transaction", () => {
   const replaced = (cancelled, hash) => ({ hash: `0x${"0".repeat(64)}`, wait: async () => { throw Object.assign(new Error("replaced"), { code: "TRANSACTION_REPLACED", cancelled, replacement: { hash } }); } });
 
   it("reports the block and the product", async () => { const { hash, blockNumber } = await ship(); expect(await chain.api.confirm({ hash })).toEqual({ block: blockNumber, uid }); });
+  it("never judges by a block number it remembered, which would leave a quiet chain waiting forever", async () => {
+    const before = await chain.api.blockNumber(); await rpc(chain.url, "evm_mine");
+    expect(await chain.api.blockNumber()).toBe(before + 1);
+  });
   it("counts one that the wallet sped up", async () => { const { hash } = await ship(); expect((await chain.api.confirm(replaced(false, hash))).uid).toBe(uid); });
   it("does not count one that the wallet cancelled", async () => { await expect(chain.api.confirm(replaced(true, (await ship()).hash))).rejects.toMatchObject({ code: "TRANSACTION_REPLACED" }); });
 });
