@@ -1,0 +1,17 @@
+# Secrets. Never commit real keys: copy client/.env.example to client/.env.local instead.
+.env
+.env.*
+!.env.example
+nano.env
+
+# Installed packages and generated output
+node_modules/
+artifacts/
+cache/
+client/dist/
+coverage/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db

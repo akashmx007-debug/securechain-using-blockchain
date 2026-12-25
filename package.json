@@ -1,0 +1,19 @@
+{
+  "name": "eth-supplychain-dapp",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
+    "@nomicfoundation/hardhat-ethers": "3.1.4",
+    "@nomicfoundation/hardhat-network-helpers": "1.1.2",
+    "@openzeppelin/contracts": "5.6.1",
+    "chai": "4.5.0",
+    "ethers": "6.18.0",
+    "hardhat": "2.29.2"
+  }
+}
