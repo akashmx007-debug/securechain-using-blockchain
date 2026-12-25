@@ -24,7 +24,7 @@ export const hashOf = (uid, step) => `0x${(uid * 100 + step).toString(16).padSta
 
 export function fakeChain(products = [], { demo = Object.values(WHO) } = {}) {
   const chain = {
-    products, block: 40, sent: [], loads: 0, quiet: false, down: null, refuseEstimate: null, refuseSend: null, refuseConfirm: null,
+    products, block: 40, sent: [], loads: 0, quiet: false, receipt: {}, down: null, refuseEstimate: null, refuseSend: null, refuseConfirm: null,
     members: { manufacturer: [WHO.maker], thirdParty: [WHO.third], deliveryHub: [WHO.hub], customer: [WHO.buyer], admin: [WHO.admin] },
   };
   const unless = (problem, value) => { if (problem) throw problem; return value; };
@@ -33,7 +33,7 @@ export function fakeChain(products = [], { demo = Object.values(WHO) } = {}) {
     changed: async () => !chain.quiet,
     load: async () => ++chain.loads && unless(chain.down, { block: chain.block, time: Date.now(), products: chain.products, members: chain.members }),
     transactions: async () => Object.fromEntries(chain.products.flatMap((p) => p.history.map(({ step }) => [`${p.uid}:${step}`, { hash: hashOf(p.uid, step), block: p.uid * 10 + step }]))),
-    receipt: async (hash) => ({ ok: true, block: 11, blockHash: hash, from: WHO.maker, to: WHO.admin, nonce: 3, gasUsed: 260_799n, value: 0n, call: "manufactureProduct(…)" }),
+    receipt: async (hash) => ({ ok: true, block: 11, blockHash: hash, from: WHO.maker, through: null, nonce: 3, gasUsed: 260_799n, value: 0n, call: "manufactureProduct(…)", ...chain.receipt }),
     demoAccounts: async () => demo,
     estimate: async () => unless(chain.refuseEstimate, 61_889n),
     send: async (account, method, args) => { unless(chain.refuseSend); chain.sent.push({ from: account.address, method, args }); return { hash: hashOf(999, 0) }; },

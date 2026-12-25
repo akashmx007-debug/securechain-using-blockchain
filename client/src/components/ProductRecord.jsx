@@ -1,13 +1,20 @@
 // Everything recorded about one product. Used by the side panel and by the public trace page.
 import { useState } from "react";
 import { useChain } from "../context/useChain";
-import { ROLES, STEPS } from "../chain/lifecycle";
-import { NETWORK } from "../config";
+import { ROLES, STAGES, STEPS } from "../chain/lifecycle";
+import { DEPLOYMENT, NETWORK } from "../config";
 import { ago, dateTime, num, place, short, shortHash, span, uidText } from "../utils/format";
 import { Address, Hash } from "./Address";
 import { Act, MiniRail, Waited } from "./work";
 
 const known = new Map(); // receipts never change, so each one is fetched only once
+
+// The contract call that records a step. Used when a smart wallet has wrapped it in a transaction of its own.
+function callBehind(uid, step) {
+  if (!step) return "manufactureProduct(…)";
+  const { call, place } = STAGES[step - 1].next;
+  return `${call}(${uid}${place ? ", …" : ""})`;
+}
 
 function Receipt({ uid, step }) {
   const { api, transactions, transactionsFailed } = useChain();
@@ -28,9 +35,10 @@ function Receipt({ uid, step }) {
           <div><dt>Transaction</dt><dd><Hash value={tx.hash} /></dd></div>
           <div><dt>Block</dt><dd>{num(tx.block)}{details && <>, <code>{shortHash(details.blockHash)}</code></>}</dd></div>
           {details && <>
-            <div><dt>Call</dt><dd><code>{details.call || "Unknown"}</code></dd></div>
+            <div><dt>Call</dt><dd><code>{details.call || callBehind(uid, step)}</code></dd></div>
             <div><dt>From</dt><dd><code>{short(details.from)}</code></dd></div>
-            <div><dt>To</dt><dd><code>{short(details.to)}</code> (contract)</dd></div>
+            {details.through && <div><dt>Sent through</dt><dd><code>{short(details.through)}</code> (smart wallet)</dd></div>}
+            <div><dt>To</dt><dd><code>{short(DEPLOYMENT.address)}</code> (contract)</dd></div>
             <div><dt>Gas used</dt><dd>{num(details.gasUsed)}</dd></div>
             <div><dt>Nonce</dt><dd>{details.nonce}</dd></div>
             <div><dt>Value</dt><dd>{num(details.value)}</dd></div>

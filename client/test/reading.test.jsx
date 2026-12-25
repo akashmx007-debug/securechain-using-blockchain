@@ -55,6 +55,15 @@ describe("tracing a product", () => {
     expect(screen.queryByRole("button", { name: /^(Ship|Buy|Receive)/ })).toBeNull();
   });
 
+  it("shows the real step when a smart wallet sent it through a contract of its own", async () => {
+    const chain = fakeChain([product(7, 6, { name: "Orthodox tea" })]), user = open(chain, { as: null, path: "/trace/7" }); chain.receipt = { call: null, through: WHO.stranger };
+    await heading("Orthodox tea"); const steps = document.querySelectorAll(".steps li"), row = (li, name) => within(li).getByText(name).nextSibling.textContent;
+    for (const [i, call] of [[1, "purchaseByThirdParty(7)"], [3, "receiveByThirdParty(7, …)"]]) {
+      await user.click(within(steps[i]).getByText("Receipt")); await within(steps[i]).findByText(call);
+      expect(row(steps[i], "Sent through")).toBe("0x8626…1199 (smart wallet)"); expect(row(steps[i], "To")).toBe("0x5FbD…0aa3 (contract)");
+    }
+  });
+
   it("finds a product by transaction hash, and says when nothing matches", async () => {
     const user = open(fakeChain([product(1, 0), product(7, 6, { name: "Orthodox tea" })]), { as: null, path: "/trace" });
     const box = await screen.findByLabelText("Product ID, name or transaction");

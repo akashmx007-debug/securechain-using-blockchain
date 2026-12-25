@@ -1,5 +1,5 @@
 // The app with a person's own wallet, on a real local chain.
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { WHO } from "./fake-chain";
 import { rpc, simulatedWallet, startChain } from "./local-chain";
@@ -94,8 +94,22 @@ it("can tell a quiet block from one that changed something", async () => {
   expect(await chain.api.changed(step.blockNumber, step.blockNumber)).toBe(true);
 });
 
+it("reads a step that a smart account sent through another contract", async () => {
+  // MetaMask can turn an account into a smart account, whose code then makes the call. This tiny one calls the address at the start of the data.
+  const code = "0x60143603806014" + "5f37" + "5f5f825f5f5f35" + "60601c5af1" + "601b575f5ffd5b00", helper = `0x${"77".repeat(20)}`;
+  await rpc(chain.url, "hardhat_setCode", [helper, code]); await rpc(chain.url, "hardhat_setCode", [WHO.maker, `0xef0100${helper.slice(2)}`]);
+  try {
+    const maker = await chain.provider.getSigner(WHO.maker), ship = chain.contract.interface.encodeFunctionData("shipToThirdParty", [uid]);
+    const sent = await (await maker.sendTransaction({ to: WHO.maker, data: (await chain.contract.getAddress()) + ship.slice(2) })).wait();
+    expect(await stateOf(uid)).toBe(2); expect(await chain.api.confirm({ hash: sent.hash })).toEqual({ block: sent.blockNumber, uid });
+    expect(await chain.api.receipt(sent.hash)).toMatchObject({ ok: true, from: WHO.maker, through: WHO.maker, call: null });
+    expect((await chain.api.transactions(sent.blockNumber, sent.blockNumber))[`${uid}:2`].hash).toBe(sent.hash);
+  } finally { await rpc(chain.url, "hardhat_setCode", [WHO.maker, "0x"]); }
+});
+
 it("finds every transaction and its receipt", async () => {
-  const found = await chain.api.transactions(0, await chain.provider.getBlockNumber()); await waitFor(() => expect(Object.keys(found).length).toBeGreaterThan(20));
+  const found = await chain.api.transactions(0, await chain.provider.getBlockNumber()), products = Array.from(await chain.contract.getProducts(1, 100));
+  expect(Object.keys(found)).toHaveLength(products.reduce((n, p) => n + p.steps.length, 0));
   const receipt = await chain.api.receipt(found["1:0"].hash);
-  expect(receipt).toMatchObject({ ok: true, from: WHO.maker, call: "manufactureProduct(…)", block: found["1:0"].block, value: 0n }); expect(receipt.gasUsed).toBeGreaterThan(100_000n);
+  expect(receipt).toMatchObject({ ok: true, from: WHO.maker, through: null, call: "manufactureProduct(…)", block: found["1:0"].block, value: 0n }); expect(receipt.gasUsed).toBeGreaterThan(100_000n);
 });

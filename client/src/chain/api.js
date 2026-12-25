@@ -48,10 +48,11 @@ export const api = {
 
   async receipt(hash) {
     const [tx, receipt] = await Promise.all([provider.getTransaction(hash), provider.getTransactionReceipt(hash)]);
-    const call = contract.interface.parseTransaction(tx);
+    // A smart wallet sends a step to a contract of its own, which then calls ours.
+    const direct = tx.to === contract.target, call = direct && contract.interface.parseTransaction(tx);
     return {
-      ok: receipt.status === 1, block: receipt.blockNumber, blockHash: receipt.blockHash, from: tx.from, to: tx.to,
-      nonce: tx.nonce, gasUsed: receipt.gasUsed, value: tx.value, call: call && `${call.name}(${call.args.length > 3 ? "…" : call.args.join(", ")})`,
+      ok: receipt.status === 1, block: receipt.blockNumber, blockHash: receipt.blockHash, from: tx.from, through: direct ? null : tx.to,
+      nonce: tx.nonce, gasUsed: receipt.gasUsed, value: tx.value, call: call ? `${call.name}(${call.args.length > 3 ? "…" : call.args.join(", ")})` : null,
     };
   },
 
