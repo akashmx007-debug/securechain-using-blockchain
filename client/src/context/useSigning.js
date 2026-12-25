@@ -1,4 +1,5 @@
 // One path for every change: review it, sign it, wait for it, then report what happened in plain words.
+// A request may carry `onSent`, called once it is on its way, and `onFailed`, called if the chain then refuses it.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { explain } from "../chain/errors";
 import { ROLE_IDS, toMicro } from "../chain/products";
@@ -18,42 +19,38 @@ export function callFor(request, place) {
   return [request.kind === "grant" ? "grantRole" : "revokeRole", [ROLE_IDS[request.role], request.address]];
 }
 
-const keyOf = (request) => (request.kind === "step" ? `product-${request.product.uid}` : request.kind);
+// Several products can be registered at once, so those are told apart by their transaction.
+const keyOf = (request, hash) => (request.kind === "step" ? `product-${request.product.uid}` : request.kind === "register" ? `register-${hash}` : request.kind);
 
-function success(request, block, products) {
-  if (request.kind === "step") return { title: STEPS[request.product.state + 1].done, text: `${request.product.name}, confirmed in block ${block}.`, uid: request.product.uid };
-  if (request.kind === "register") {
-    const uid = products.filter((p) => p.name === request.form.name.trim()).reduce((m, p) => Math.max(m, p.uid), 0);
-    return { title: `${request.form.name.trim()} is on the chain`, text: `${uid ? `Product ID ${uid}, confirmed` : "Confirmed"} in block ${block}.`, uid: uid || undefined };
-  }
+function success(request, { block, uid }) {
+  if (request.kind === "step") return { title: STEPS[request.product.state + 1].done, text: `${request.product.name}, confirmed in block ${block}.`, uid };
+  if (request.kind === "register") return { title: `${request.form.name.trim()} is on the chain`, text: `Product ID ${uid}, confirmed in block ${block}.`, uid };
   return { title: `${ROLES[request.role]} role ${request.kind === "grant" ? "granted" : "removed"}`, text: `${short(request.address)}, confirmed in block ${block}.` };
 }
 
-export function useSigning({ api, account, wrongNetwork, fixNetwork, refresh, products }) {
+export function useSigning({ api, account, wrongNetwork, fixNetwork, refresh }) {
   const [request, setRequest] = useState(null);
   const [signing, setSigning] = useState(false);
   const [problem, setProblem] = useState(null);
   const [pending, setPending] = useState(readPending);
   const [toast, setToast] = useState(null);
-  const [completed, setCompleted] = useState({ kind: null, count: 0 });
-  const ids = useRef(0), latest = useRef(products);
-  useEffect(() => { latest.current = products; }, [products]);
+  const ids = useRef(0);
   useEffect(() => { sessionStorage.setItem(KEY, JSON.stringify(pending)); }, [pending]);
 
   const say = useCallback((tone, message) => setToast({ id: ++ids.current, tone, ...message }), []);
   const forget = useCallback((key) => setPending((all) => { const { [key]: _, ...rest } = all; return rest; }), []);
 
-  const settle = useCallback(async (key, tx, report, kind) => {
+  const settle = useCallback(async (key, tx, report, onFailed) => {
     try {
-      const block = await api.confirm(tx);
+      const result = await api.confirm(tx);
       await refresh(true);
-      forget(key); setCompleted((c) => ({ kind, count: c.count + 1 })); say("good", report(block));
-    } catch (error) { await refresh(true); forget(key); say("bad", explain(error)); }
+      forget(key); say("good", report(result));
+    } catch (error) { await refresh(true); forget(key); onFailed?.(); say("bad", explain(error)); }
   }, [api, refresh, forget, say]);
 
   // Pick up transactions that were still waiting when the page was reloaded.
   useEffect(() => {
-    for (const [key, hash] of Object.entries(readPending())) settle(key, { hash }, (block) => ({ title: "Your request is confirmed", text: `It is in block ${block}.` }));
+    for (const [key, hash] of Object.entries(readPending())) settle(key, { hash }, ({ block, uid }) => ({ title: "Your request is confirmed", text: `It is in block ${block}.`, uid }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on load
 
   const ask = useCallback((next) => { setProblem(null); setSigning(false); setRequest(next); }, []);
@@ -61,7 +58,7 @@ export function useSigning({ api, account, wrongNetwork, fixNetwork, refresh, pr
   const closeToast = useCallback(() => setToast(null), []);
 
   const sign = async (place) => {
-    const current = request, key = keyOf(current), [method, args] = callFor(current, place);
+    const current = request, [method, args] = callFor(current, place);
     setProblem(null); setSigning(true);
     let tx;
     try {
@@ -73,11 +70,12 @@ export function useSigning({ api, account, wrongNetwork, fixNetwork, refresh, pr
       if (reason.rejected) { setRequest(null); say("bad", reason); } else { setProblem(reason); refresh(); }
       return;
     }
+    const key = keyOf(current, tx.hash);
     setPending((all) => ({ ...all, [key]: tx.hash }));
-    setRequest(null); setSigning(false);
+    setRequest(null); setSigning(false); current.onSent?.();
     say("busy", { title: "Waiting for confirmation", text: "You can keep working while the network confirms it." });
-    settle(key, tx, (block) => success(current, block, latest.current), current.kind);
+    settle(key, tx, (result) => success(current, result), current.onFailed);
   };
 
-  return { request, signing, problem, pending, toast, completed, ask, sign, cancel, closeToast };
+  return { request, signing, problem, pending, toast, ask, sign, cancel, closeToast };
 }

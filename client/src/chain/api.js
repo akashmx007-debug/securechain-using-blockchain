@@ -5,9 +5,10 @@ import abi from "./abi.json";
 import { CHAIN_ID, DEPLOYMENT, IS_LOCAL, RPC_URL } from "../config";
 import { readMembers, readProducts, readTransactions } from "./products";
 
-const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, pollingInterval: IS_LOCAL ? 500 : 4000 });
-const contract = DEPLOYMENT && new Contract(DEPLOYMENT.address, abi, provider);
+const EVERY = IS_LOCAL ? 500 : 4000; // how often to look for a confirmation
 const PATIENCE = 180_000; // how long to wait for a confirmation
+const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true, batchMaxCount: IS_LOCAL ? 100 : 10, pollingInterval: EVERY });
+const contract = DEPLOYMENT && new Contract(DEPLOYMENT.address, abi, provider);
 const failure = (code) => Object.assign(new Error(code), { code });
 let found = false;
 
@@ -17,7 +18,7 @@ async function requireContract() {
   found = true;
 }
 
-const signerFor = ({ kind, address, wallet }) => (kind === "demo" ? provider.getSigner(address) : new BrowserProvider(wallet.provider, "any").getSigner(address));
+const signerFor = ({ kind, address, wallet }) => (kind === "demo" ? provider.getSigner(address) : new BrowserProvider(wallet.provider, "any", { pollingInterval: EVERY }).getSigner(address));
 
 export const api = {
   blockNumber: () => provider.getBlockNumber(),
@@ -59,6 +60,7 @@ export const api = {
   },
 
   // Waits for the wallet's node and then for ours, so the next read is sure to include the change.
+  // Returns the block, and the product concerned, as the transaction itself reports them.
   async confirm(tx) {
     let { hash } = tx;
     try {
@@ -70,6 +72,7 @@ export const api = {
     }
     const receipt = await provider.waitForTransaction(hash, 1, PATIENCE).catch((error) => { throw error.code === "TIMEOUT" ? failure("SLOW") : error; });
     if (receipt.status !== 1) throw failure("CALL_EXCEPTION");
-    return receipt.blockNumber;
+    const step = receipt.logs.map((log) => contract.interface.parseLog(log)).find((event) => event?.name === "StepRecorded");
+    return { block: receipt.blockNumber, uid: step && Number(step.args.uid) };
   },
 };

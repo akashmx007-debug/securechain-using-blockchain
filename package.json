@@ -13,7 +13,11 @@
     "demo": "hardhat run scripts/demo.js --network localhost",
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "compile": "hardhat compile",
-    "test": "hardhat test"
+    "lint": "npm run lint --prefix client",
+    "test": "npm run test:contract && npm run test:app",
+    "test:contract": "hardhat test",
+    "test:app": "npm test --prefix client",
+    "build": "npm run build --prefix client"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.2",

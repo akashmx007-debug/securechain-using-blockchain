@@ -1,8 +1,21 @@
+import { copyFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// GitHub Pages answers addresses it does not know, such as /trace/12, with 404.html. That page is the app too.
+const answerEveryAddress = { name: "answer-every-address", apply: "build", writeBundle: ({ dir }) => copyFileSync(`${dir}/index.html`, `${dir}/404.html`) };
+
 export default defineConfig({
-  plugins: [react()],
+  base: process.env.BASE_PATH || "/", // the folder the site is served from, such as /securechain/
+  plugins: [react(), answerEveryAddress],
   server: { port: 5173 },
-  test: { environment: "jsdom", setupFiles: "./test/setup.js", css: false },
+  build: { assetsInlineLimit: 0 }, // keeps font files out of the stylesheet, so only the ones a page needs are fetched
+  test: {
+    environment: "jsdom",
+    globalSetup: "./test/compile.js",
+    setupFiles: "./test/setup.js",
+    css: false,
+    testTimeout: 20_000,
+    env: { VITE_CHAIN_ID: "31337", VITE_RPC_URL: "", VITE_GOOGLE_MAPS_API_KEY: "" }, // the tests ignore your .env.local
+  },
 });

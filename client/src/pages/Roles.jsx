@@ -15,7 +15,7 @@ export default function Roles() {
     event.preventDefault();
     const problem = addressError(form.address, members[form.role], ROLES[form.role]);
     setError(problem);
-    if (!problem) ask({ kind: "grant", role: form.role, address: getAddress(form.address.trim()) });
+    if (!problem) ask({ kind: "grant", role: form.role, address: getAddress(form.address.trim()), onSent: () => setForm((f) => ({ ...f, address: "" })) });
   };
   const handled = (r, address) => products.filter((p) => p[r]?.address === address).length;
   return (

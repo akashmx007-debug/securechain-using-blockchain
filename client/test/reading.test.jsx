@@ -1,0 +1,64 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { WHO, fakeChain, hashOf, product } from "./fake-chain";
+import { button, heading, open } from "./open";
+
+describe("roles", () => {
+  const granting = async (user, address) => { fireEvent.change(await screen.findByLabelText("Account address"), { target: { value: address } }); await user.click(await button("Grant role")); };
+
+  it("shows everyone who has a role, but lets only the administrator change it", async () => {
+    open(fakeChain([product(1, 1)]), { as: WHO.maker, path: "/roles" });
+    await screen.findByText(/Only the administrator can grant or remove roles/);
+    expect(screen.queryByRole("button", { name: "Grant role" })).toBeNull(); expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(screen.getAllByRole("row")).toHaveLength(5);
+  });
+
+  it("checks the address before asking for a signature", async () => {
+    const chain = fakeChain(), user = open(chain, { as: WHO.admin, path: "/roles" });
+    await granting(user, "0x123"); await screen.findByText(/40 characters/);
+    await granting(user, WHO.maker); await screen.findByText("This account is already a manufacturer."); expect(chain.sent).toEqual([]);
+  });
+
+  it("grants and removes a role", async () => {
+    const chain = fakeChain(), user = open(chain, { as: WHO.admin, path: "/roles" });
+    await granting(user, WHO.stranger); await user.click(await button("Sign")); await screen.findByText("Manufacturer role granted"); expect(screen.getByLabelText("Account address").value).toBe("");
+    await user.click(await button(`Remove the customer role from ${WHO.buyer}`)); await user.click(await button("Sign")); await screen.findByText("Customer role removed");
+    expect(chain.sent.map((s) => [s.method, s.args[1]])).toEqual([["grantRole", WHO.stranger], ["revokeRole", WHO.buyer]]);
+  });
+
+  it("tells an account without a role who can give it one", async () => {
+    open(fakeChain([product(1, 1)]), { as: WHO.stranger });
+    const note = await screen.findByText(/This account has no role yet/); expect(note.textContent).toContain("0xf39F…2266"); expect(screen.queryByRole("button", { name: /^(Ship|Buy|Receive)/ })).toBeNull();
+  });
+});
+
+describe("tracing a product", () => {
+  it("works without an account, and shows the receipt", async () => {
+    const user = open(fakeChain([product(7, 6, { name: "Orthodox tea" })]), { as: null, path: "/trace/7" });
+    await heading("Orthodox tea"); expect(document.title).toBe("Orthodox tea · Securechain");
+    const steps = document.querySelectorAll(".steps li"); expect(steps).toHaveLength(9); expect(document.querySelectorAll(".steps li.done")).toHaveLength(7);
+    await user.click(within(steps[0]).getByText("Receipt")); await within(steps[0]).findByText("260,799"); await within(steps[0]).findByText("Confirmed");
+    expect(screen.queryByRole("button", { name: /^(Ship|Buy|Receive)/ })).toBeNull();
+  });
+
+  it("finds a product by transaction hash, and says when nothing matches", async () => {
+    const user = open(fakeChain([product(1, 0), product(7, 6, { name: "Orthodox tea" })]), { as: null, path: "/trace" });
+    const box = await screen.findByLabelText("Product ID, name or transaction");
+    await user.type(box, "nonsense{Enter}"); await screen.findByText(/No product matches “nonsense”/);
+    await user.clear(box); await user.type(box, `${hashOf(7, 3)}{Enter}`); await heading("Orthodox tea");
+  });
+
+  it("says when the ID in the address does not exist", async () => { open(fakeChain([product(1, 0)]), { as: null, path: "/trace/99" }); await heading("There is no product with ID 99"); });
+});
+
+describe("finding products", () => {
+  it("filters by text, stage and own work, and can be cleared", async () => {
+    const user = open(fakeChain([product(1, 0, { name: "Pump" }), product(2, 8, { name: "Tea" }), product(3, 3, { name: "Teapot" })]), { as: WHO.buyer, path: "/products" });
+    const names = () => [...document.querySelectorAll(".pname button")].map((b) => b.textContent).sort();
+    await screen.findByText("Pump"); expect(names()).toEqual(["Pump", "Tea", "Teapot"]);
+    await user.type(screen.getByLabelText("Filter by name, maker or ID"), "tea"); expect(names()).toEqual(["Tea", "Teapot"]);
+    await user.click(screen.getByLabelText("Only products I have handled")); expect(names()).toEqual(["Tea"]);
+    await user.type(screen.getByLabelText("Filter by name, maker or ID"), "zzz"); await heading("No products match");
+    await user.click(await button("Clear filters")); expect(names()).toEqual(["Pump", "Tea", "Teapot"]);
+  });
+});

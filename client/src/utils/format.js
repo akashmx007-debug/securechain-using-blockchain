@@ -19,7 +19,8 @@ export const word = (n) => WORDS[n] || String(n);
 export function span(ms) {
   if (ms < 3_600_000) return `${Math.max(1, Math.round(ms / 60_000))} min`;
   if (ms < DAY) return `${Math.round(ms / 3_600_000)} h`;
-  return `${(ms / DAY).toFixed(1)} days`;
+  const days = (ms / DAY).toFixed(1).replace(".0", "");
+  return `${days} ${days === "1" ? "day" : "days"}`;
 }
 export const ago = (ms) => (ms < 60_000 ? "just now" : `${span(ms)} ago`);
 

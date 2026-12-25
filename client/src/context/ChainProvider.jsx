@@ -20,7 +20,7 @@ export function ChainProvider({ children, api = liveApi }) {
   const ledger = useLedger(api);
   const { account, demoAccounts, firstVisit, openDemo } = connection;
   const { products: raw, members, transactions } = ledger;
-  const signing = useSigning({ api, account, wrongNetwork: connection.wrongNetwork, fixNetwork: connection.fixNetwork, refresh: ledger.refresh, products: raw });
+  const signing = useSigning({ api, account, wrongNetwork: connection.wrongNetwork, fixNetwork: connection.fixNetwork, refresh: ledger.refresh });
   const now = useNow(ledger.time);
   const [chosen, setRole] = useState(null);
 

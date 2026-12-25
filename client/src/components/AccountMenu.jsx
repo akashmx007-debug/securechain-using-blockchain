@@ -21,7 +21,7 @@ export function AccountMenu() {
     <>
       {account ? (
         <button type="button" className="as" aria-haspopup="menu" aria-expanded={Boolean(anchor)} onClick={(e) => setAnchor(e.currentTarget)}>
-          <Identicon value={address} size={30} /><span><small>{account.kind === "demo" ? "Viewing as" : short(address)}</small><b>{role ? ROLES[role] : "No role yet"}</b></span>
+          <Identicon value={address} size={30} /><span><small>{account.kind === "demo" ? "Viewing as" : short(address)}</small>{" "}<b>{role ? ROLES[role] : "No role yet"}</b></span>
         </button>
       ) : <Button variant="contained" disableElevation aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>Connect wallet</Button>}
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }} slotProps={{ paper: { className: "accountmenu" } }}>
